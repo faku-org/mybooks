@@ -1,35 +1,20 @@
-# React + TypeScript + Vite
+# mybooks
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Spoiler-safe reading companion. Given a DRM-free EPUB and the chapter you are on,
+`mybooks` emits the state of the book's cast up to that chapter, as JSON, with
+every name and fact traceable to a verified quote in the text.
 
-Currently, two official plugins are available:
+Status: PoC, CLI only. See [docs/plan.md](docs/plan.md) for the spec and
+[docs/README.md](docs/README.md) for the rest.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+bun install
+bun run mybooks ingest data/books/marianela.epub --slug marianela
+bun run mybooks chapters marianela
+bun run mybooks state marianela 3
+bun run labels marianela
+bun run check
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The database lives in `data/mybooks.db` (override with `MYBOOKS_DB`). EPUBs go in
+`data/books/` and are not committed.

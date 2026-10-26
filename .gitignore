@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# mybooks
+data/books/
+data/*.db
+data/*.db-*
+.env

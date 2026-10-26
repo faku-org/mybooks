@@ -1,19 +1,30 @@
 {
   "name": "mybooks",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b && tsc -p tsconfig.server.json",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test",
+    "check:queries": "bun run scripts/check-reader-queries.ts",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run check:queries && bun test",
+    "mybooks": "bun run server/cli.ts",
+    "labels": "bun run scripts/labels-resolve.ts"
   },
   "dependencies": {
     "animejs": "^4.5.0",
+    "fast-xml-parser": "^5.11.2",
+    "fflate": "^0.8.3",
     "motion": "^14.6.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "typebox": "^1.4.3"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
@@ -21,6 +32,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@types/babel__core": "^7.20.5",
+    "@types/bun": "^1.4.4",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
