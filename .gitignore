@@ -28,3 +28,5 @@ data/books/
 data/*.db
 data/*.db-*
 .env
+.claude/
+data/translations/
