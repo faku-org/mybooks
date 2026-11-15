@@ -86,12 +86,12 @@ const xml = new XMLParser({
     ].includes(name),
 })
 
-function dirOf(path: string): string {
+export function dirOf(path: string): string {
   const i = path.lastIndexOf('/')
   return i < 0 ? '' : path.slice(0, i + 1)
 }
 
-function resolve(base: string, href: string): string {
+export function resolve(base: string, href: string): string {
   const parts = (base + href).split('/')
   const out: string[] = []
   for (const p of parts) {

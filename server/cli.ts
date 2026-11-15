@@ -4,6 +4,7 @@
 //   bun run server/cli.ts chapters <slug>
 //   bun run server/cli.ts text <slug> <idx>
 //   bun run server/cli.ts state <slug> <idx>
+//   bun run server/cli.ts translate extract <epub> | render <slug> [--lang src]
 
 import { parseArgs } from 'node:util'
 import { openDb } from './db/connection'
@@ -11,6 +12,13 @@ import { legendAt } from './db/reader-view'
 import { bookBySlug, chapterByIdx, listChapters } from './db/queries'
 import { insertBook, insertChapters } from './db/writes'
 import { EpubError, parseEpub } from './ingest/epub'
+import { runTranslate } from './translate/cli'
+
+// translate: own arg parsing (docs/translation.md), no DB
+if (Bun.argv[2] === 'translate') {
+  await runTranslate(Bun.argv.slice(3))
+  process.exit(0)
+}
 
 const { positionals, values } = parseArgs({
   args: Bun.argv.slice(2),
