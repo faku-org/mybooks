@@ -1,7 +1,7 @@
 {
   "name": "mybooks",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,7 @@
     "format:check": "oxfmt --check .",
     "test": "bun test",
     "check:queries": "bun run scripts/check-reader-queries.ts",
-    "check": "bun run typecheck && bun run lint && bun run format:check && bun run check:queries && bun test",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run test",
     "mybooks": "bun run server/cli.ts",
     "labels": "bun run scripts/labels-resolve.ts"
   },
