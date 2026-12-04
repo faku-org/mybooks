@@ -1,4 +1,4 @@
-# mybooks
+# Mybooks
 
 Spoiler-safe reading companion. Given a DRM-free EPUB and the chapter you are on,
 `mybooks` emits the state of the book's cast up to that chapter — names, aliases,
