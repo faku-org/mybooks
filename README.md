@@ -49,47 +49,47 @@ canon, and the input must be DRM-free because output is for personal use only.
 
 ## Status
 
-| Phase | Deliverable                                          | State                                           |
-| ----- | ---------------------------------------------------- | ----------------------------------------------- |
-| F0    | EPUB ingest, span verifier, spoiler firewall, labels | done, v0.1.0                                    |
-| F1    | Discovery: the model proposes, the verifier decides  | pending — verifier done, no model stage yet     |
-| F2    | Resolution: closed-set linking, no-merge rules       | pending                                         |
-| F3    | Compression: chapter and per-entity summaries        | pending                                         |
-| F4    | `mybooks state` over a processed book                | command wired, waits on F1-F3                   |
-| T0    | EPUB → Markdown → EPUB round trip                    | done, v0.3.0                                    |
-| T1    | Translate one chapter: client, block table, checks   | pending                                         |
-| T2    | Glossary, context window, resumable full-book run    | pending                                         |
-| T3    | Render translated blocks, manual edits protected     | pending                                         |
-| T4    | `mybooks translate <book> --to <lang>`, cost report  | pending                                         |
+| Phase | Deliverable                                          | State                                       |
+| ----- | ---------------------------------------------------- | ------------------------------------------- |
+| F0    | EPUB ingest, span verifier, spoiler firewall, labels | done, v0.1.0                                |
+| F1    | Discovery: the model proposes, the verifier decides  | pending — verifier done, no model stage yet |
+| F2    | Resolution: closed-set linking, no-merge rules       | pending                                     |
+| F3    | Compression: chapter and per-entity summaries        | pending                                     |
+| F4    | `mybooks state` over a processed book                | command wired, waits on F1-F3               |
+| T0    | EPUB → Markdown → EPUB round trip                    | done, v0.3.0                                |
+| T1    | Translate one chapter: client, block table, checks   | pending                                     |
+| T2    | Glossary, context window, resumable full-book run    | pending                                     |
+| T3    | Render translated blocks, manual edits protected     | pending                                     |
+| T4    | `mybooks translate <book> --to <lang>`, cost report  | pending                                     |
 
 The UI starts after F3 passes: the Vite app in `src/` is the untouched scaffold.
 
 ## Commands
 
-| Command                    | What it does                                                            |
-| -------------------------- | ----------------------------------------------------------------------- |
-| `bun run check`            | typecheck, lint, format check and tests (CI also runs `check:queries`)  |
-| `bun run typecheck`        | `tsc -b` for the web app and `tsc -p tsconfig.server.json` for the server |
-| `bun run lint`             | oxlint                                                                  |
-| `bun run format`           | oxfmt, writes; `format:check` verifies without writing                  |
-| `bun test`                 | unit tests; nothing calls a third party, LLM responses come from `fixtures/` |
-| `bun run check:queries`    | fails when canon tables are read outside the single legend path         |
-| `bun run labels <slug>`    | resolves `data/labels/<slug>.jsonl` against the ingested text           |
+| Command                 | What it does                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `bun run check`         | typecheck, lint, format check and tests (CI also runs `check:queries`)       |
+| `bun run typecheck`     | `tsc -b` for the web app and `tsc -p tsconfig.server.json` for the server    |
+| `bun run lint`          | oxlint                                                                       |
+| `bun run format`        | oxfmt, writes; `format:check` verifies without writing                       |
+| `bun test`              | unit tests; nothing calls a third party, LLM responses come from `fixtures/` |
+| `bun run check:queries` | fails when canon tables are read outside the single legend path              |
+| `bun run labels <slug>` | resolves `data/labels/<slug>.jsonl` against the ingested text                |
 
 `ingest` accepts `--slug`, `--skip` and `--keep` (section numbers to force out of
 or into the body). `--db` points the book commands at another SQLite file.
 
 ## Layout
 
-| Path                         | Role                                                          |
-| ---------------------------- | ------------------------------------------------------------- |
-| `server/domain/`             | pure logic: normalization and the span verifier               |
-| `server/ingest/`             | EPUB → chapters cut at the TOC anchors                        |
-| `server/db/`                 | schema, the only write path, the only legend read path        |
-| `server/translate/`          | EPUB → Markdown → EPUB (T0)                                   |
-| `server/eval/`, `scripts/`   | labelled set resolution, guards, round-trip diff              |
-| `src/`                       | Vite + React scaffold, untouched until F3                     |
-| `docs/`                      | plan, ADRs, translation plan, eval                            |
+| Path                       | Role                                                   |
+| -------------------------- | ------------------------------------------------------ |
+| `server/domain/`           | pure logic: normalization and the span verifier        |
+| `server/ingest/`           | EPUB → chapters cut at the TOC anchors                 |
+| `server/db/`               | schema, the only write path, the only legend read path |
+| `server/translate/`        | EPUB → Markdown → EPUB (T0)                            |
+| `server/eval/`, `scripts/` | labelled set resolution, guards, round-trip diff       |
+| `src/`                     | Vite + React scaffold, untouched until F3              |
+| `docs/`                    | plan, ADRs, translation plan, eval                     |
 
 ## Invariants
 
