@@ -4,6 +4,8 @@
 //   bun run server/cli.ts chapters <slug>
 //   bun run server/cli.ts text <slug> <idx>
 //   bun run server/cli.ts state <slug> <idx>
+//   bun run server/cli.ts process <slug> [--from N] [--to M] [--rebuild-from N]
+//   bun run server/cli.ts eval <slug> <labels.jsonl>
 //   bun run server/cli.ts translate extract <epub> | render <slug> [--lang src]
 
 import { parseArgs } from 'node:util'
@@ -12,6 +14,10 @@ import { legendAt } from './db/reader-view'
 import { bookBySlug, chapterByIdx, listChapters } from './db/queries'
 import { insertBook, insertChapters } from './db/writes'
 import { EpubError, parseEpub } from './ingest/epub'
+import { loadLabels } from './eval/labels'
+import { evaluateAt, formatMetricsTable } from './eval/metrics'
+import { httpTransport, llmConfigFromEnv } from './llm/client'
+import { processRange, rebuildFrom } from './pipeline/process'
 import { runTranslate } from './translate/cli'
 
 // translate: own arg parsing (docs/translation.md), no DB
@@ -28,6 +34,9 @@ const { positionals, values } = parseArgs({
     skip: { type: 'string' },
     keep: { type: 'string' },
     db: { type: 'string' },
+    from: { type: 'string' },
+    to: { type: 'string' },
+    'rebuild-from': { type: 'string' },
   },
 })
 
@@ -118,6 +127,91 @@ switch (cmd) {
     console.log(JSON.stringify(legendAt(db, book.id, n), null, 2))
     break
   }
+  case 'process': {
+    const book = requireBook(rest[0])
+    const transport = httpTransport(llmConfigFromEnv())
+    const transports = {
+      discover: transport,
+      resolve: transport,
+      compress: transport,
+    }
+    const printResult = (r: {
+      chapterIdx: number
+      skipped: boolean
+      candidates: number
+      dropped: number
+      facts: number
+      skippedFacts: number
+    }) =>
+      console.log(
+        JSON.stringify({
+          chapter: r.chapterIdx,
+          candidates: r.candidates,
+          dropped: r.dropped,
+          facts: r.facts,
+          skippedFacts: r.skippedFacts,
+          skipped: r.skipped,
+        }),
+      )
+    const rebuildRaw = values['rebuild-from']
+    if (rebuildRaw !== undefined) {
+      const from = Number(rebuildRaw)
+      if (!Number.isInteger(from) || from < 1)
+        fail('--rebuild-from must be an integer >= 1')
+      const rebuilt = await rebuildFrom(db, book.id, from, transports)
+      for (const r of rebuilt.results) printResult(r)
+    } else {
+      const bodyIdxs = listChapters(db, book.id)
+        .filter((c) => c.idx !== null)
+        .map((c) => c.idx as number)
+        .sort((a, b) => a - b)
+      const lastIdx = bodyIdxs[bodyIdxs.length - 1]
+      if (lastIdx === undefined) fail('book has no body chapters')
+      const firstUnprocessed =
+        listChapters(db, book.id).find(
+          (c) => c.idx !== null && c.processed_at === null,
+        )?.idx ?? lastIdx
+      const from =
+        values.from !== undefined ? Number(values.from) : firstUnprocessed
+      const to = values.to !== undefined ? Number(values.to) : lastIdx
+      if (
+        !Number.isInteger(from) ||
+        !Number.isInteger(to) ||
+        from < 1 ||
+        to < from
+      ) {
+        fail('process range must be integers with 1 <= --from <= --to')
+      }
+      for (const r of await processRange(
+        db,
+        book.id,
+        from,
+        to as number,
+        transports,
+      )) {
+        printResult(r)
+      }
+    }
+    break
+  }
+  case 'eval': {
+    const book = requireBook(rest[0])
+    const labelsPath = rest[1] ?? fail('missing <labels.jsonl>')
+    const labels = await loadLabels(labelsPath)
+    const tables: string[] = []
+    for (const chapterLabels of [...labels].sort(
+      (a, b) => a.chapter - b.chapter,
+    )) {
+      if (!chapterByIdx(db, book.id, chapterLabels.chapter)) continue
+      tables.push(
+        formatMetricsTable(
+          evaluateAt(db, book.id, chapterLabels, chapterLabels.chapter),
+        ),
+      )
+    }
+    if (tables.length > 0) console.log(tables.join('\n\n'))
+    break
+  }
   default:
-    fail('usage: mybooks <ingest|chapters|text|state> ...')
+    fail('usage: mybooks <ingest|chapters|text|state|process|eval> ...')
 }
