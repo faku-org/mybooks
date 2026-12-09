@@ -27,9 +27,9 @@ EPUB ──ingest──► chapter (text, ord, idx)
 | `server/db/reader-view.ts` | the only legend read path; every query bounded by N                                         |
 | `server/db/queries.ts`     | book / chapter reads (no canon data)                                                        |
 | `server/eval/`             | labels and metrics                                                                          |
-| `server/llm/`              | DeepSeek client behind task profiles (from F1)                                              |
+| `server/llm/`              | OpenAI-compatible local client, injected transports (ADR 0005)                              |
 | `server/pipeline/`         | stages 1-3, `processChapter`, `rebuildFrom` (from F1)                                       |
 
 Data: SQLite via `bun:sqlite`, WAL, `foreign_keys=ON`, no ORM ([ADR 0001](docs/adr/0001-no-orm.md)).
-Models: DeepSeek API only, no local models ([ADR 0002](docs/adr/0002-deepseek-only.md)).
+Models: local OpenAI-compatible endpoint only, no DeepSeek ([ADR 0005](docs/adr/0005-no-deepseek-local-llm.md), supersedes [ADR 0002](docs/adr/0002-deepseek-only.md)).
 Temporal canon: [ADR 0003](docs/adr/0003-temporal-canon.md).
