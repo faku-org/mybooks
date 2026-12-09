@@ -31,17 +31,30 @@ Storage: SQLite table `translation_block (book_id, lang, block_id, src_hash, tex
 - Context per call: style guide (register, treatment of dialogue, quotes), glossary, tail of the previous chunk, current chunk of blocks up to a token budget. The model returns the blocks with the same ids.
 - Glossary: `glossary.yaml` per book (name → fixed translation, or "do not translate"). A first pass extracts proper nouns from the source and proposes entries. Faku reviews before the main run.
 - Validation, per block: id present, no block missing or extra, same count of `*`, `_`, `[`, `](`, `![`, same raw tags in the same order, length ratio inside a per-language window, no leftover source-language chunks when it is not a quote. A failing block is retried once, then marked `failed`.
-- Never send secrets. The key is `DEEPSEEK_API_KEY` from the environment, never logged.
+- Never send secrets. The endpoint is local ([ADR 0005](adr/0005-no-deepseek-local-llm.md)): `MYBOOKS_LLM_BASE_URL`, `MYBOOKS_LLM_MODEL`, optional `MYBOOKS_LLM_API_KEY`; `DEEPSEEK_API_KEY` is never read.
 
 ## Phases
 
 | Phase | Deliverable                                                               | Exit                                                                | Est.     |
 | ----- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
 | T0    | `extract`: EPUB → Markdown + assets + CSS, round trip with no translation | extract → render gives an EPUB that opens and looks like the source | 1-2 days |
-| T1    | `translate` over one chapter, DeepSeek client, block table, validator     | 0 invalid blocks on 3 chapters, fixtures for tests                  | 1-2 days |
+| T1    | `translate` over one chapter, LLM client, block table, validator          | 0 invalid blocks on 3 chapters, fixtures for tests                  | 1-2 days |
 | T2    | glossary pass, context window, resumable full-book run                    | full book runs, interrupted and resumed with no repeated calls      | 1 day    |
 | T3    | `render` with translated blocks, `manual` protection                      | translated EPUB opens, a hand edit survives a re-run                | 1 day    |
 | T4    | CLI: `mybooks translate <book> --to <lang> [--chapter N]`, cost report    | one command from EPUB to translated EPUB, tokens and cost printed   | 0.5 day  |
+
+## T1-T4 implemented (2026-12-09, v0.5.0)
+
+`bun run mybooks translate <slug-or-epub> --to <lang> [--chapter N]` runs the
+whole flow (extracts first when given an EPUB) and prints a cost report
+(calls, tokens, blocks translated/skipped/manual/failed). The block cache is
+`translation_block` in `<book-dir>/translate.db` (`src_hash` +
+`prompt_version` short-circuit re-runs; a resumed run makes no repeated
+calls). Hand edits in `<lang>/` are detected and marked `manual`, never
+overwritten. `translate glossary <slug>` writes a review draft
+(`glossary.draft.yaml`), never `glossary.yaml`. Covered by
+`server/translate/translate-run.test.ts` with a fake transport (39 tests in
+`server/translate`, T0 suite untouched); not yet run against a live endpoint.
 
 ## T0 results (2026-11-14, v0.3.0)
 

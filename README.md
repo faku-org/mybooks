@@ -6,9 +6,9 @@ facts and per-entity summaries — as JSON, with every name and fact traceable t
 a verified quote in the text.
 
 Status: PoC, CLI only, no UI. The database, the span verifier, the spoiler
-firewall and the extraction pipeline (F1-F4) are implemented and covered by
-synthetic tests; the translation stages (T1-T4) are not yet. Neither has been
-run against a live model endpoint. [Status](#status) lists every phase; the
+firewall, the extraction pipeline (F1-F4) and the translation stages (T1-T4)
+are implemented and covered by synthetic tests; neither has been run against
+a live model endpoint. [Status](#status) lists every phase; the
 specs live in
 [docs/plan.md](docs/plan.md) and [docs/translation.md](docs/translation.md).
 
@@ -46,8 +46,10 @@ bun run scripts/translate-compare.ts data/books/marianela.epub \
 
 `extract` writes one Markdown file per spine document, plus the original assets
 and CSS, into `data/translations/<slug>/`; `render` rebuilds an EPUB from them.
-That round trip is T0 and it is reproducible. Translation itself (T1-T4) is not
-implemented. The translation module works on its own files and never touches the
+That round trip is T0 and it is reproducible. Translation itself (T1-T4) is
+implemented: `translate <slug|epub> --to <lang>` with glossary, per-block
+validation, resumable cache and manual-edit protection; it has not been run
+against a live endpoint yet. The translation module works on its own files and never touches the
 canon, and the input must be DRM-free because output is for personal use only.
 
 ## Status
@@ -60,24 +62,27 @@ canon, and the input must be DRM-free because output is for personal use only.
 | F3    | Compression: chapter and per-entity summaries        | done, v0.4.0 |
 | F4    | `mybooks state` over a processed book                | done, v0.4.0 |
 | T0    | EPUB → Markdown → EPUB round trip                    | done, v0.3.0 |
-| T1    | Translate one chapter: client, block table, checks   | pending      |
-| T2    | Glossary, context window, resumable full-book run    | pending      |
-| T3    | Render translated blocks, manual edits protected     | pending      |
-| T4    | `mybooks translate <book> --to <lang>`, cost report  | pending      |
+| T1    | Translate one chapter: client, block table, checks   | done, v0.5.0 |
+| T2    | Glossary, context window, resumable full-book run    | done, v0.5.0 |
+| T3    | Render translated blocks, manual edits protected     | done, v0.5.0 |
+| T4    | `mybooks translate <book> --to <lang>`, cost report  | done, v0.5.0 |
 
 The UI starts after F3 passes: the Vite app in `src/` is the untouched scaffold.
 
 ## Commands
 
-| Command                 | What it does                                                                 |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `bun run check`         | typecheck, lint, format check and tests (CI also runs `check:queries`)       |
-| `bun run typecheck`     | `tsc -b` for the web app and `tsc -p tsconfig.server.json` for the server    |
-| `bun run lint`          | oxlint                                                                       |
-| `bun run format`        | oxfmt, writes; `format:check` verifies without writing                       |
-| `bun test`              | unit tests; nothing calls a third party, LLM responses come from `fixtures/` |
-| `bun run check:queries` | fails when canon tables are read outside the single legend path              |
-| `bun run labels <slug>` | resolves `data/labels/<slug>.jsonl` against the ingested text                |
+| Command                                      | What it does                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `bun run check`                              | typecheck, lint, format check and tests (CI also runs `check:queries`)       |
+| `bun run typecheck`                          | `tsc -b` for the web app and `tsc -p tsconfig.server.json` for the server    |
+| `bun run lint`                               | oxlint                                                                       |
+| `bun run format`                             | oxfmt, writes; `format:check` verifies without writing                       |
+| `bun test`                                   | unit tests; nothing calls a third party, LLM responses come from `fixtures/` |
+| `bun run check:queries`                      | fails when canon tables are read outside the single legend path              |
+| `bun run labels <slug>`                      | resolves `data/labels/<slug>.jsonl` against the ingested text                |
+| `mybooks process <slug>`                     | runs stages 1-3 over chapters (`--from`, `--to`, `--rebuild-from`)           |
+| `mybooks eval <slug> <labels.jsonl>`         | metric table vs the labelled set, per chapter                                |
+| `mybooks translate <slug\|epub> --to <lang>` | translate a book (`--chapter N`, `--force`); prints cost report              |
 
 `ingest` accepts `--slug`, `--skip` and `--keep` (section numbers to force out of
 or into the body). `--db` points the book commands at another SQLite file.
