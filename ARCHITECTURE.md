@@ -28,7 +28,7 @@ EPUB ──ingest──► chapter (text, ord, idx)
 | `server/db/queries.ts`     | book / chapter reads (no canon data)                                                        |
 | `server/eval/`             | labels and metrics                                                                          |
 | `server/llm/`              | OpenAI-compatible local client, injected transports (ADR 0005)                              |
-| `server/pipeline/`         | stages 1-3, `processChapter`, `rebuildFrom` (from F1)                                       |
+| `server/pipeline/`         | stages 1-3, `processChapter`, `rebuildFrom`                                                 |
 
 Data: SQLite via `bun:sqlite`, WAL, `foreign_keys=ON`, no ORM ([ADR 0001](docs/adr/0001-no-orm.md)).
 Models: local OpenAI-compatible endpoint only, no DeepSeek ([ADR 0005](docs/adr/0005-no-deepseek-local-llm.md), supersedes [ADR 0002](docs/adr/0002-deepseek-only.md)).
