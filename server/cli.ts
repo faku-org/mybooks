@@ -4,6 +4,7 @@
 //   bun run server/cli.ts chapters <slug>
 //   bun run server/cli.ts text <slug> <idx>
 //   bun run server/cli.ts state <slug> <idx>
+//   bun run server/cli.ts discover <slug> <idx> [--dry]
 
 import { parseArgs } from 'node:util'
 import { openDb } from './db/connection'
@@ -11,6 +12,11 @@ import { legendAt } from './db/reader-view'
 import { bookBySlug, chapterByIdx, listChapters } from './db/queries'
 import { insertBook, insertChapters } from './db/writes'
 import { EpubError, parseEpub } from './ingest/epub'
+import { OpenAiCompatClient } from './llm/openai-compat'
+import { LlmError } from './llm/types'
+import { formatCost } from './llm/cost'
+import { discover, DiscoveryError } from './pipeline/discover'
+import { knownBefore, persistDiscovery } from './pipeline/persist-discovery'
 
 const { positionals, values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -20,6 +26,7 @@ const { positionals, values } = parseArgs({
     skip: { type: 'string' },
     keep: { type: 'string' },
     db: { type: 'string' },
+    dry: { type: 'boolean' },
   },
 })
 
@@ -110,6 +117,63 @@ switch (cmd) {
     console.log(JSON.stringify(legendAt(db, book.id, n), null, 2))
     break
   }
+  case 'discover': {
+    const book = requireBook(rest[0])
+    const n = Number(rest[1])
+    if (!Number.isInteger(n) || n < 1) fail('chapter must be an integer >= 1')
+    const ch = chapterByIdx(db, book.id, n)
+    if (!ch) fail(`chapter not found: ${rest[1]}`)
+    if (!values.dry) {
+      if (ch.processed_at !== null) {
+        fail(
+          `chapter ${n} already processed (use --dry to rerun without writing)`,
+        )
+      }
+      const prev = n > 1 ? chapterByIdx(db, book.id, n - 1) : null
+      if (n > 1 && prev?.processed_at == null) {
+        fail(`chapter ${n - 1} is not processed: chapters go in order`)
+      }
+    }
+    try {
+      const result = await discover(new OpenAiCompatClient(), {
+        chapter: n,
+        text: ch.text,
+        known: knownBefore(db, book.id, n),
+        fixtureKey: `${book.slug}/ch${n}`,
+      })
+      const artifact = `data/discovery/${book.slug}/ch${n}.json`
+      await Bun.write(
+        artifact,
+        `${JSON.stringify(result, null, 2)}
+`,
+      )
+      const persisted = values.dry
+        ? null
+        : persistDiscovery(db, book, { id: ch.id, idx: n }, result)
+      const s = result.stats
+      console.log(
+        JSON.stringify(
+          {
+            chapter: n,
+            candidates: `${s.candidatesVerified}/${s.candidatesEmitted}`,
+            facts: `${s.factsVerified}/${s.factsEmitted}`,
+            dropped: result.dropped.length,
+            calls: s.calls,
+            splits: s.splits,
+            persisted,
+            artifact,
+          },
+          null,
+          2,
+        ),
+      )
+      console.error(formatCost(s.usage))
+    } catch (e) {
+      if (e instanceof DiscoveryError || e instanceof LlmError) fail(e.message)
+      throw e
+    }
+    break
+  }
   default:
-    fail('usage: mybooks <ingest|chapters|text|state> ...')
+    fail('usage: mybooks <ingest|chapters|text|state|discover> ...')
 }

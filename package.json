@@ -1,7 +1,7 @@
 {
   "name": "mybooks",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,9 @@
     "check:queries": "bun run scripts/check-reader-queries.ts",
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run check:queries && bun test",
     "mybooks": "bun run server/cli.ts",
-    "labels": "bun run scripts/labels-resolve.ts"
+    "labels": "bun run scripts/labels-resolve.ts",
+    "eval:f1": "bun run scripts/eval-f1.ts",
+    "record:fixtures": "bun run scripts/record-fixtures.ts"
   },
   "dependencies": {
     "animejs": "^4.5.0",
