@@ -277,5 +277,7 @@ switch (cmd) {
     break
   }
   default:
-    fail('usage: mybooks <ingest|chapters|text|state|discover|process|eval|translate> ...')
+    fail(
+      'usage: mybooks <ingest|chapters|text|state|discover|process|eval|translate> ...',
+    )
 }
