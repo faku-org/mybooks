@@ -250,3 +250,123 @@ export function markProcessed(db: Database, chapterId: string): void {
     chapterId,
   )
 }
+
+// --- rebuild support: delete pipeline data revealed at chapters >= fromIdx.
+// Annotations are never touched here (their entity FK settles to NULL when an
+// entity goes away; the reader's own rows stay).
+
+export function deleteFactsFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM fact
+     WHERE book_id = ?
+       AND chapter_id IN (
+         SELECT id FROM chapter WHERE book_id = ? AND idx >= ?
+       )`,
+  ).run(bookId, bookId, fromIdx)
+}
+
+export function deleteMentionsFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM mention
+     WHERE chapter_id IN (
+       SELECT id FROM chapter WHERE book_id = ? AND idx >= ?
+     )`,
+  ).run(bookId, fromIdx)
+}
+
+export function deleteEntitySummariesFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM entity_summary
+     WHERE chapter_idx >= ?
+       AND entity_id IN (SELECT id FROM entity WHERE book_id = ?)`,
+  ).run(fromIdx, bookId)
+}
+
+export function deleteEntityLinksFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM entity_link
+     WHERE chapter_idx >= ?
+       AND from_id IN (SELECT id FROM entity WHERE book_id = ?)`,
+  ).run(fromIdx, bookId)
+}
+
+export function deleteEntityNamesRevealedFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM entity_name
+     WHERE revealed_chapter >= ?
+       AND entity_id IN (SELECT id FROM entity WHERE book_id = ?)`,
+  ).run(fromIdx, bookId)
+}
+
+export function deleteChapterSummariesFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM chapter_summary
+     WHERE chapter_id IN (
+       SELECT id FROM chapter WHERE book_id = ? AND idx >= ?
+     )`,
+  ).run(bookId, fromIdx)
+}
+
+/** Entities first seen at >= fromIdx go away (their rows cascade below them). */
+export function deleteEntitiesFirstSeenFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `DELETE FROM entity WHERE book_id = ? AND first_seen_chapter >= ?`,
+  ).run(bookId, fromIdx)
+}
+
+export function resetProcessedFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.query(
+    `UPDATE chapter SET processed_at = NULL
+     WHERE book_id = ? AND idx >= ?`,
+  ).run(bookId, fromIdx)
+}
+
+/** Wipe every pipeline row revealed at chapters >= fromIdx, in FK-safe order. */
+export function deletePipelineFrom(
+  db: Database,
+  bookId: string,
+  fromIdx: number,
+): void {
+  db.transaction(() => {
+    deleteFactsFrom(db, bookId, fromIdx)
+    deleteEntitySummariesFrom(db, bookId, fromIdx)
+    deleteEntityLinksFrom(db, bookId, fromIdx)
+    deleteEntityNamesRevealedFrom(db, bookId, fromIdx)
+    deleteChapterSummariesFrom(db, bookId, fromIdx)
+    deleteMentionsFrom(db, bookId, fromIdx)
+    deleteEntitiesFirstSeenFrom(db, bookId, fromIdx)
+    resetProcessedFrom(db, bookId, fromIdx)
+  })()
+}
