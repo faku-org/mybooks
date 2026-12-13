@@ -26,3 +26,19 @@ Hard cases covered:
 ## Results
 
 One file per phase: `f1.md`, `f2.md`, `f3.md`.
+
+### F1 (stage 1 discovery)
+
+Thresholds: person recall >= 0.80, 0 invented names, facts with a valid quote >= 0.90. Merge metrics are F2.
+
+```
+bun run record:fixtures   # calls the real API once for chapters 1-3, writes fixtures/llm/ (needs DEEPSEEK_API_KEY and balance)
+bun run eval:f1           # replays fixtures, prints the table; exit 1 if a threshold fails
+bun run eval:f1 --write   # also writes docs/eval/f1.md
+```
+
+Provider is chosen with `MYBOOKS_LLM_PROVIDER` (`deepseek` default, `ollama-cloud`, `local`; ADR 0002). Fixtures store
+provider and model.
+
+Tests replay `fixtures/llm/` and never call the API. Set `DEEPSEEK_PRICE_IN` / `DEEPSEEK_PRICE_OUT` (USD per MTok,
+optional `DEEPSEEK_PRICE_CACHED`) before recording to get a USD figure; token counts are always printed.

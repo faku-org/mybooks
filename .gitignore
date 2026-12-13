@@ -25,6 +25,7 @@ dist-ssr
 
 # mybooks
 data/books/
+data/discovery/
 data/*.db
 data/*.db-*
 .env
